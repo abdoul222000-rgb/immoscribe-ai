@@ -763,6 +763,23 @@ def build_compliant_listings(prop_type, surface, price, location, dpe, ges, high
     is_location = "location" in clean_type.lower() or "louer" in clean_type.lower()
     short_type = re.sub(r"^(Vente|Location)\s*-\s*", "", clean_type, flags=re.IGNORECASE).strip() or clean_type
 
+    # Accord grammatical français propre (cet appartement / cette maison / ce studio) + majuscule T1-T5
+    display_type_lower = re.sub(r"\b([tTfF])(\d+)\b", lambda m: m.group(1).upper() + m.group(2), short_type[0].lower() + short_type[1:])
+    first_word = display_type_lower.split()[0] if display_type_lower else ""
+    feminine_words = ("maison", "villa", "propriété", "ferme", "longère", "bastide", "demeure", "chambre", "boutique", "surface")
+    if any(first_word.startswith(w) for w in feminine_words):
+        demon = f"cette {display_type_lower}"
+        demon_adj = f"cette magnifique {display_type_lower}"
+        demon_superbe = f"cette superbe {display_type_lower}"
+    elif first_word and first_word[0] in "aeiouyàâéèêëîïôùûh":
+        demon = f"cet {display_type_lower}"
+        demon_adj = f"ce magnifique {display_type_lower}"
+        demon_superbe = f"ce superbe {display_type_lower}"
+    else:
+        demon = f"ce {display_type_lower}"
+        demon_adj = f"ce magnifique {display_type_lower}"
+        demon_superbe = f"ce superbe {display_type_lower}"
+
     clean_surface = (surface or "65 m²").strip()
     if clean_surface and "m" not in clean_surface.lower():
         clean_surface = f"{clean_surface} m²"
@@ -804,7 +821,7 @@ def build_compliant_listings(prop_type, surface, price, location, dpe, ges, high
 
     leboncoin = f"""🔥 {transaction_label} — {short_type.upper()} DE {clean_surface.upper()} • {clean_location.upper()} 🔥
 
-Opportunité rare sur le secteur ! Découvrez ce magnifique {short_type.lower()} de {clean_surface}, idéalement situé à {clean_location}, pensé pour offrir un cadre de vie confortable, lumineux et sans compromis.
+Opportunité rare sur le secteur ! Découvrez {demon_adj} de {clean_surface}, idéalement situé à {clean_location}, pensé pour offrir un cadre de vie confortable, lumineux et sans compromis.
 
 CE QUE VOUS ALLEZ AIMER :
 {lbc_bullets}
@@ -822,7 +839,7 @@ CE QUE VOUS ALLEZ AIMER :
 
     seloger = f"""{short_type} d'exception de {clean_surface} — {clean_location}
 
-Au cœur d'un secteur particulièrement prisé ({clean_location}), votre agence vous présente en exclusivité ce {short_type.lower()} aux prestations particulièrement soignées, développant {clean_surface} parfaitement agencés.
+Au cœur d'un secteur particulièrement prisé ({clean_location}), votre agence vous présente en exclusivité {demon} aux prestations particulièrement soignées, développant {clean_surface} parfaitement agencés.
 
 Dès l'entrée, vous serez séduit par l'harmonie des volumes, la qualité de la lumière naturelle et le soin apporté aux finitions. Ce bien réunit des atouts recherchés au quotidien : {seloger_atouts}.
 
@@ -840,7 +857,7 @@ Un bien clé en main qui mérite toute votre attention. Notre équipe se tient �
 
     social = f"""🏡 NOUVEAUTÉ SUR LE MARCHÉ • {clean_location} ✨
 
-Coup de cœur assuré pour ce superbe {short_type.lower()} de {clean_surface} proposé à {clean_price} ! 👇
+Coup de cœur assuré pour {demon_superbe} de {clean_surface} proposé à {clean_price} ! 👇
 
 {social_bullets}
 
