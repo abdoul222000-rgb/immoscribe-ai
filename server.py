@@ -910,7 +910,12 @@ Format de réponse obligatoire en JSON valide avec exactement ces 3 clés :
 }}
 Réponds STRICTEMENT avec l'objet JSON, sans texte d'introduction ni balises markdown additionnelles."""
 
-    candidate_models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]
+    candidate_models = [
+        "gemini-flash-lite-latest",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-latest",
+        "gemini-3-flash-preview",
+    ]
 
     global ai_client
     key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -925,7 +930,8 @@ Réponds STRICTEMENT avec l'objet JSON, sans texte d'introduction ni balises mar
             try:
                 response = ai_client.models.generate_content(
                     model=model,
-                    contents=prompt
+                    contents=prompt,
+                    config={"response_mime_type": "application/json"},
                 )
                 raw_text = response.text.strip()
                 if raw_text.startswith("```"):
