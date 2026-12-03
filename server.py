@@ -738,7 +738,11 @@ def index():
 
 @app.route("/health")
 def health():
-    return jsonify({"status": "ok", "time": datetime.datetime.now().isoformat()})
+    return jsonify({
+        "status": "ok",
+        "ai_configured": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "time": datetime.datetime.now().isoformat(),
+    })
 
 @app.route("/robots.txt")
 def robots():
@@ -926,19 +930,33 @@ Réponds STRICTEMENT avec l'objet JSON, sans texte d'introduction ni balises mar
             ai_client = None
 
     if ai_client is not None:
+        json_config = {
+            "response_mime_type": "application/json",
+            "response_schema": {
+                "type": "OBJECT",
+                "properties": {
+                    "leboncoin": {"type": "STRING"},
+                    "seloger": {"type": "STRING"},
+                    "social": {"type": "STRING"},
+                },
+                "required": ["leboncoin", "seloger", "social"],
+            },
+        }
         for model in candidate_models:
             try:
                 response = ai_client.models.generate_content(
                     model=model,
                     contents=prompt,
-                    config={"response_mime_type": "application/json"},
+                    config=json_config,
                 )
-                raw_text = response.text.strip()
+                raw_text = (response.text or "").strip()
                 if raw_text.startswith("```"):
                     lines = raw_text.splitlines()
                     raw_text = "\n".join(lines[1:-1] if lines[-1].startswith("```") else lines[1:])
                 parsed = json.loads(raw_text)
-                if all(k in parsed for k in ("leboncoin", "seloger", "social")):
+                if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict):
+                    parsed = parsed[0]
+                if isinstance(parsed, dict) and all(k in parsed for k in ("leboncoin", "seloger", "social")):
                     return jsonify(parsed)
             except Exception:
                 continue
